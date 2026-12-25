@@ -11,6 +11,10 @@
 *{box-sizing:border-box}
 html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
 html.locked{overflow:hidden}
+html,body{overscroll-behavior:none}
+/* let the page read swipes itself, while still allowing pinch zoom */
+html.locked #view{touch-action:pinch-zoom}
+#backhint{position:absolute;left:50%;top:14px;translate:-50% 0;padding:8px 14px;border-radius:99px;background:#10232acc;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none}
 body{margin:0;background:#10232a;color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 [hidden]{display:none!important}
 button{font:inherit;cursor:pointer;color:inherit}
@@ -60,7 +64,6 @@ h2.big{font-size:calc(46 * var(--u));line-height:1.02;letter-spacing:-.04em;font
 #tip::after{top:100%;border-top-color:var(--panel)}
 #tip b{display:block;font-size:calc(36 * var(--u));letter-spacing:-.03em;font-weight:800}
 #tip p{font-size:calc(15 * var(--u))}
-.actions{position:absolute;display:flex;gap:calc(10 * var(--u));right:calc(40 * var(--u));bottom:calc(40 * var(--u))}
 .btn{height:calc(50 * var(--u));padding:0 calc(24 * var(--u));border-radius:calc(12 * var(--u));border:0;background:var(--cream);color:var(--ink);font-size:calc(16 * var(--u));font-weight:600;white-space:nowrap}
 .btn.dark{background:var(--ink);color:var(--cream)}
 
@@ -87,7 +90,6 @@ dd{font-size:calc(16 * var(--u));font-weight:600;white-space:nowrap}
 #done{position:absolute;left:0;right:0;top:calc(120 * var(--u));text-align:center;padding:0 16px}
 #done h2{font-size:calc(66 * var(--u));letter-spacing:-.04em;font-weight:800;outline:0}
 #done p{font-size:calc(17 * var(--u));font-weight:600;margin-top:calc(8 * var(--u))}
-#finalActions{right:0;left:0;justify-content:center}
 
 /* phones and tall screens */
 @media (max-aspect-ratio:1/1){
@@ -99,7 +101,6 @@ dd{font-size:calc(16 * var(--u));font-weight:600;white-space:nowrap}
  #picker h2.big{font-size:28px}#picker h2 br{display:none}
  #picker .eyebrow{margin:8px 0 12px}
  .opt{height:52px;margin-bottom:8px;font-size:16px}
- .actions{right:12px;left:12px;bottom:20px;justify-content:center}
  #ticket{left:12px;right:12px;width:auto;top:auto;bottom:12px}
  .top{height:auto}#thumb{display:none}
  .info{padding:16px;min-width:0}.info dl{grid-template-columns:repeat(2,auto)}
@@ -119,6 +120,7 @@ dd{font-size:calc(16 * var(--u));font-weight:600;white-space:nowrap}
  <div class="brand" id="brand">Registan Express</div>
  <div id="hint">Scroll to board ↓<button id="skip">Skip</button></div>
 
+ <div id="backhint" class="fade" role="status"></div>
  <section id="picker" class="fade">
   <h2 class="big" tabindex="-1">Select<br> your coach</h2>
   <p class="eyebrow">Silk Road · 1 night</p>
@@ -128,7 +130,6 @@ dd{font-size:calc(16 * var(--u));font-weight:600;white-space:nowrap}
  <div id="veil" class="fade"><b></b><span class="eyebrow"></span></div>
 
  <div id="tip" class="pop fade" aria-live="polite"></div>
- <div class="actions fade" id="seatActions"><button class="btn" data-go="coach">← All coaches</button></div>
 
  <div id="room" class="fade">
   <svg id="inside" viewBox="0 0 1440 810" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#scene"/></svg>
@@ -140,15 +141,13 @@ dd{font-size:calc(16 * var(--u));font-weight:600;white-space:nowrap}
    <div class="stub"><p class="eyebrow" id="kind"></p><b id="num"></b><div class="bars"></div><p id="price"></p><p id="held" role="status"></p></div>
   </div>
   <div class="stripe"></div>
-  <div class="row"><button class="btn dark" id="book"></button><button class="btn" id="peek">See my view</button><button class="btn" id="change"></button><button class="btn" id="up"></button></div>
+  <div class="row"><button class="btn dark" id="book"></button><button class="btn" id="peek">See my view</button><button class="btn" id="up"></button></div>
   <p class="legal">Demo with sample times and prices. Nothing is booked.</p>
  </section>
- <div class="actions fade" id="peekActions"><button class="btn dark" id="unpeek">Show my ticket</button></div>
 
  <div id="end" class="fade">
   <svg id="final" viewBox="0 0 1440 810" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
   <div id="done"><h2 tabindex="-1"></h2><p>Tashkent to Bukhara. Boarding opens at 20:00. Demo only.</p></div>
-  <div class="actions" id="finalActions"><button class="btn" id="backTicket">← Back to ticket</button><button class="btn dark" data-go="coach">All coaches</button></div>
  </div>
 </main>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
@@ -207,7 +206,8 @@ function tick(now){
  $('open').style.opacity=clamp((smooth-.83)/.09);
  $('hint').style.opacity=clamp(1-smooth*12);
  $('hint').style.visibility=smooth>.08?'hidden':'visible';
- if(step==='flight'&&smooth>.95)go('coach');
+ // both the scroll and the eased picture must be at the end, or scrolling up snaps back
+ if(step==='flight'&&target>.95&&smooth>.95)go('coach');
  else if(step==='coach'&&target<.93)go('flight');
  // phones: fly in close, then ease out until the whole train fits
  if(innerWidth<=innerHeight&&(step==='flight'||step==='coach')){
@@ -226,13 +226,13 @@ function go(to){
  if(flying&&scrollY<maxScroll()*.93&&to==='coach')scrollTo(0,maxScroll());
  view.classList.toggle('coachstep',to==='coach');
  show('picker',to==='coach');show('callout',to==='coach');show('veil',to==='zoom');
- show('seatActions',to==='seats');show('tip',false);
- show('room',to==='ticket'||to==='peek');show('ticket',to==='ticket');show('peekActions',to==='peek');show('end',to==='final');
+ show('room',to==='ticket'||to==='peek');show('ticket',to==='ticket');show('end',to==='final');
  $('brand').style.opacity=flying||to==='peek'?1:0;
  document.querySelectorAll('.seat').forEach(s=>s.hidden=to!=='seats');
  document.querySelectorAll('.spot').forEach(s=>s.hidden=!flying);
  if(flying)stage.style.transform='';
  if(to==='coach')select(coach);
+ remember(to);hint();
 }
 function select(i){
  if(coach!==i){place=null;booked=false;}
@@ -307,8 +307,7 @@ function ticket(){
  $('kind').textContent=['Seat','Place','Room'][coach];$('num').textContent=code();$('price').textContent=c.price;
  $('fields').innerHTML=[['Route','Silk Road'],['Leaves','Daily'],['Boarding','20:00'],['From','Tashkent'],['Coach','0'+(coach+1)],['Seat',['Window, single','Open seating','Private room'][coach]]]
   .map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
- $('change').textContent=coach===1?'Change coach':coach===2?'Change room':'Change seat';
- $('up').textContent=coach<2?'Upgrade to '+(coach?'Suite':'Lounge')+' →':'All coaches →';
+ $('up').hidden=coach===2;$('up').textContent='Upgrade to '+(coach?'Suite':'Lounge')+' →';
  bookState();$('cname').focus({preventScroll:true});
 }
 const what=()=>coach===1?'Lounge place':(coach===2?'Room ':'Seat ')+code();
@@ -349,6 +348,57 @@ function paint(){
  $('thumb').setAttribute('viewBox',THUMBS[coach]);
 }
 
+/* ---------- going back: scroll up, browser Back, or Esc ---------- */
+let popping=false, pending=null, learned=false;
+const depth=to=>({zoom:1,seats:1,ticket:coach===1?1:2,peek:coach===1?2:3,final:coach===1?2:3})[to]||0;
+function remember(to){
+ const d=depth(to);if(!d||popping)return;
+ // entry -1 is the flight and 0 the coach list, so Back from the list flies out again
+ if((history.state?.d??-1)<0){history.replaceState({d:-1},'');history.pushState({d:0},'');}
+ if(history.state.d<d)history.pushState({d},'');
+}
+const toStart=()=>scrollTo({top:0,behavior:'smooth'});
+function back(){
+ if(step==='flight')return;
+ learned=true;
+ if(step==='coach')return toStart();
+ history.back();
+}
+addEventListener('popstate',e=>{
+ const d=e.state?.d??-1;popping=true;clearTimeout(timer);learned=true;
+ if(d<=0){if(step!=='coach'&&step!=='flight')go('coach');if(d<0)setTimeout(toStart,60);}
+ else if(d===1&&coach!==1)seats();
+ else if(coach===1||place)ticket();
+ popping=false;
+ if(pending){const next=pending;pending=null;next();}
+});
+function hint(){
+ const deep=!['flight','coach','zoom'].includes(step);
+ $('backhint').textContent=(matchMedia('(pointer:coarse)').matches?'Swipe down':'Scroll up')+' to go back';
+ // shown until the first time, and always on the view with nothing else on it
+ show('backhint',deep&&(!learned||step==='peek'));
+}
+history.scrollRestoration='manual';history.replaceState(null,'');
+
+// one swipe or wheel gesture goes back one step, however long it is
+let spent=false, sum=0, quiet;
+const locked=()=>root.classList.contains('locked');
+addEventListener('wheel',e=>{
+ if(e.ctrlKey)return;
+ if(!locked()&&!spent)return;
+ e.preventDefault();
+ clearTimeout(quiet);quiet=setTimeout(()=>{spent=false;sum=0;},220);
+ if(spent)return;
+ sum=Math.min(0,sum+e.deltaY*(e.deltaMode?16:1));
+ if(sum<-50){spent=true;back();}
+},{passive:false});
+let startY=null;
+addEventListener('touchstart',e=>{startY=e.touches.length===1&&locked()?e.touches[0].clientY:null;},{passive:true});
+addEventListener('touchmove',e=>{if(startY!==null&&e.touches[0].clientY-startY>60){startY=null;back();}},{passive:true});
+addEventListener('keydown',e=>{
+ if(e.key==='Escape'||(locked()&&(e.key==='ArrowUp'||e.key==='PageUp'))){e.preventDefault();if(!e.repeat)back();}
+});
+
 /* ---------- controls ---------- */
 const preview=(e,i)=>{if(e.pointerType==='mouse'&&step==='coach'&&coach!==i)select(i);};
 const pick=i=>{if(step!=='coach')return;select(i);choose();};
@@ -361,13 +411,9 @@ C.forEach((c,i)=>{
  s.onpointermove=e=>preview(e,i);s.onfocus=()=>{if(step==='coach')select(i);};s.onclick=()=>pick(i);
  stage.append(s);
 });
-$('change').onclick=()=>{booked=false;if(coach===1)return go('coach');seats();};
-$('up').onclick=()=>{const next=coach<2?coach+1:null;go('coach');if(next!==null)pick(next);};
+$('up').onclick=()=>{const next=coach+1;pending=()=>pick(next);history.go(-history.state.d);};
 $('book').onclick=()=>{booked=!booked;bookState();if(booked)timer=setTimeout(final,1100);};
 $('peek').onclick=()=>go('peek');
-$('unpeek').onclick=()=>ticket();
-$('backTicket').onclick=ticket;
-document.querySelectorAll('[data-go="coach"]').forEach(b=>b.onclick=()=>go('coach'));
 addEventListener('resize',()=>{
  if(step==='coach'){scrollTo(0,maxScroll());placeCallout();}
  if(step==='seats'){zoomTo(coach);clearTimeout(timer);timer=setTimeout(showTip,1050);}
