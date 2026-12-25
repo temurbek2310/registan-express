@@ -36,7 +36,7 @@ h2.big{font-size:calc(46 * var(--u));line-height:1.02;letter-spacing:-.04em;font
 #picker .eyebrow{margin:calc(24 * var(--u)) 0 calc(28 * var(--u))}
 .opt{display:flex;justify-content:space-between;align-items:center;width:100%;height:calc(66 * var(--u));margin-bottom:calc(10 * var(--u));padding:0 calc(18 * var(--u));background:none;border:1px solid color-mix(in srgb,var(--on) 28%,transparent);border-radius:calc(14 * var(--u));font-size:calc(16 * var(--u));font-weight:600;white-space:nowrap;gap:8px}
 .opt[aria-pressed="true"]{background:color-mix(in srgb,var(--on) 13%,transparent);border-color:var(--on)}
-#choose{width:100%;height:calc(72 * var(--u));margin-top:calc(22 * var(--u));border:0;border-radius:calc(14 * var(--u));background:var(--cta);color:var(--ctaink);font-size:calc(22 * var(--u));font-weight:700}
+
 
 .spot{top:45.4%;height:10%;background:transparent;border:2px solid transparent;border-radius:6px;padding:0;pointer-events:none;transition:.3s}
 .coachstep .spot{pointer-events:auto}
@@ -98,7 +98,7 @@ dd{font-size:calc(16 * var(--u));font-weight:600;white-space:nowrap}
  #picker{left:12px;right:12px;width:auto;top:auto;bottom:12px;padding:18px}
  #picker h2.big{font-size:28px}#picker h2 br{display:none}
  #picker .eyebrow{margin:8px 0 12px}
- .opt{height:48px;margin-bottom:8px;font-size:16px}#choose{height:52px;margin-top:6px;font-size:17px}
+ .opt{height:52px;margin-bottom:8px;font-size:16px}
  .actions{right:12px;left:12px;bottom:20px;justify-content:center}
  #ticket{left:12px;right:12px;width:auto;top:auto;bottom:12px}
  .top{height:auto}#thumb{display:none}
@@ -123,13 +123,12 @@ dd{font-size:calc(16 * var(--u));font-weight:600;white-space:nowrap}
   <h2 class="big" tabindex="-1">Select<br> your coach</h2>
   <p class="eyebrow">Silk Road · 1 night</p>
   <div id="opts"></div>
-  <button id="choose"></button>
  </section>
  <div id="callout" class="pop fade" aria-live="polite"></div>
  <div id="veil" class="fade"><b></b><span class="eyebrow"></span></div>
 
  <div id="tip" class="pop fade" aria-live="polite"></div>
- <div class="actions fade" id="seatActions"><button class="btn" data-go="coach">← All coaches</button><button class="btn dark" id="take"></button></div>
+ <div class="actions fade" id="seatActions"><button class="btn" data-go="coach">← All coaches</button></div>
 
  <div id="room" class="fade">
   <svg id="inside" viewBox="0 0 1440 810" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#scene"/></svg>
@@ -239,7 +238,6 @@ function select(i){
  if(coach!==i){place=null;booked=false;}
  coach=i;view.dataset.coach=i;const c=C[i];
  document.querySelectorAll('[data-i]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));
- $('choose').textContent='Choose '+(i===2?'Suite':c.name)+' →';
  $('callout').innerHTML=`<span class="eyebrow">Coach 0${i+1}</span><b>${c.name}</b><p>${c.price} ${c.per}<br>${c.lines.join('<br>')}</p>`;
  placeCallout();
 }
@@ -267,8 +265,6 @@ function choose(){
 }
 function seats(){
  go('seats');drawSeats();zoomTo(coach);
- $('seatActions').lastChild.textContent=place?'Choose '+label()+' →':(coach?'Pick a room':'Pick a seat');
- $('take').disabled=!place;
  if(place){clearTimeout(timer);timer=setTimeout(showTip,1050);}
 }
 const code=()=>coach===0?String(place.n).padStart(2,'0')+place.side:coach===2?'R'+place.n:'Open';
@@ -285,16 +281,20 @@ function drawSeats(){
   e.setAttribute('aria-pressed',!!me);
   e.setAttribute('aria-label',coach===2?'Room '+p.n:'Seat '+String(p.n).padStart(2,'0')+p.side);
   e.dataset.p=p.n+p.side;
-  e.onclick=()=>{if(!place||place.n!==p.n||place.side!==p.side)booked=false;place=p;
+  e.onclick=()=>{if(step!=='seats')return;
+   if(!place||place.n!==p.n||place.side!==p.side)booked=false;place=p;
    stage.querySelectorAll('.seat').forEach(x=>x.setAttribute('aria-pressed',x===e));
-   $('take').textContent='Choose '+label()+' →';$('take').disabled=false;showTip();};
+   // a short flash shows which one was taken, then the ticket opens
+   showTip();step='taking';timer=setTimeout(ticket,450);};
+  // hover or keyboard focus shows the number before choosing
+  e.onpointerenter=ev=>{if(ev.pointerType==='mouse')showTip(e);};e.onfocus=()=>showTip(e);
   stage.append(e);
  }
 }
-function showTip(){
- const e=stage.querySelector('.seat[aria-pressed="true"]');if(!e||step!=='seats')return;
+function showTip(e=stage.querySelector('.seat[aria-pressed="true"]')){
+ if(!e||step!=='seats')return;
  const r=e.getBoundingClientRect(), t=$('tip');
- t.innerHTML=`<span class="eyebrow">${coach===2?'Room':'Seat'}</span><b>${code()}</b><p>${C[coach].name} · ${C[coach].price}</p>`;
+ t.innerHTML=`<span class="eyebrow">${coach===2?'Room':'Seat'}</span><b>${coach===2?'R'+e.dataset.p:e.dataset.p.padStart(3,'0')}</b><p>${C[coach].name} · ${C[coach].price}</p>`;
  t.style.left=clamp(r.left+r.width/2,t.offsetWidth/2+8,innerWidth-t.offsetWidth/2-8)+'px';
  // row A has room above it; for row B the label sits above row A too
  const top=Math.min(...[...stage.querySelectorAll('.seat')].map(x=>x.getBoundingClientRect().top));
@@ -350,20 +350,19 @@ function paint(){
 }
 
 /* ---------- controls ---------- */
+const preview=(e,i)=>{if(e.pointerType==='mouse'&&step==='coach'&&coach!==i)select(i);};
+const pick=i=>{if(step!=='coach')return;select(i);choose();};
 C.forEach((c,i)=>{
  const b=document.createElement('button');b.className='opt';b.dataset.i=i;b.innerHTML=`<span>${c.name}</span><span>${c.price}</span>`;
- b.onclick=()=>select(i);$('opts').append(b);
+ b.onclick=()=>pick(i);b.onpointermove=e=>preview(e,i);b.onfocus=()=>{if(step==='coach')select(i);};$('opts').append(b);
  const s=document.createElement('button');s.className='spot';s.dataset.i=i;s.setAttribute('aria-label',c.name+' coach');
  s.style.left=c.box[0]/19.2+'%';s.style.width=(c.box[1]-c.box[0])/19.2+'%';
- // mouse: hover shows, click opens. Touch: first tap shows, second tap opens.
- s.onpointermove=e=>{if(e.pointerType==='mouse'&&step==='coach'&&coach!==i)select(i);};
- s.onclick=()=>coach===i?choose():select(i);
+ // hover or keyboard focus previews, one click or tap opens
+ s.onpointermove=e=>preview(e,i);s.onfocus=()=>{if(step==='coach')select(i);};s.onclick=()=>pick(i);
  stage.append(s);
 });
-$('choose').onclick=choose;
-$('take').onclick=ticket;
 $('change').onclick=()=>{booked=false;if(coach===1)return go('coach');seats();};
-$('up').onclick=()=>{const next=coach<2?coach+1:null;go('coach');if(next!==null)select(next);};
+$('up').onclick=()=>{const next=coach<2?coach+1:null;go('coach');if(next!==null)pick(next);};
 $('book').onclick=()=>{booked=!booked;bookState();if(booked)timer=setTimeout(final,1100);};
 $('peek').onclick=()=>go('peek');
 $('unpeek').onclick=()=>ticket();
