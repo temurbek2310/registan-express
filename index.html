@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Registan Express</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap">
+<style>
+:root{--u:min(100vw / 1440, 100vh / 810);--ink:#1f2a2b;--cream:#f2eee4;--gold:#d8b47e;
+ --panel:#143a40;--on:#f6f1e6;--cta:#d8b47e;--ctaink:#143a40}
+[data-coach="0"]{--panel:#f2eee4;--on:#1f2a2b;--cta:#1f2a2b;--ctaink:#f6f1e6}
+[data-coach="1"]{--panel:#7c2f31;--on:#fbf3e8;--cta:#f4e2c6;--ctaink:#4a1c1d}
+*{box-sizing:border-box}
+html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
+html.locked{overflow:hidden}
+body{margin:0;background:#10232a;color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h1,h2,p,dl,dd{margin:0}
+#track{height:550vh}
+#view{position:fixed;inset:0;overflow:clip}
+#stage{position:absolute;left:50%;top:50%;width:max(100vw, 100vh * 16 / 9);aspect-ratio:16/9;translate:-50% -50%;transition:transform 1s cubic-bezier(.65,0,.25,1)}
+#stage>*{position:absolute}
+#stage>canvas,#stage>img{inset:0;width:100%;height:100%;object-fit:cover}
+#roofed,#open{opacity:0}
+
+.brand{position:absolute;left:calc(30 * var(--u));top:calc(26 * var(--u));color:#fff;font-weight:800;font-size:max(15px,20 * var(--u));text-shadow:0 1px 8px #0008;transition:opacity .4s}
+#hint{position:absolute;left:0;right:0;bottom:28px;text-align:center;color:#fff;font-weight:600;font-size:14px;text-shadow:0 1px 8px #000b}
+#hint button{background:none;border:0;color:#fff;text-decoration:underline;font-weight:600;margin-left:12px;padding:8px}
+
+/* coach panel */
+.fade{opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s,background-color .35s,color .35s}
+.fade.show{opacity:1;visibility:visible}
+#picker{position:absolute;left:calc(30 * var(--u));top:calc(105 * var(--u));width:calc(300 * var(--u));padding:calc(40 * var(--u)) calc(28 * var(--u)) calc(30 * var(--u));border-radius:calc(12 * var(--u));background:var(--panel);color:var(--on)}
+h2.big{font-size:calc(46 * var(--u));line-height:1.02;letter-spacing:-.04em;font-weight:800;outline:0}
+.eyebrow{font-size:calc(12 * var(--u));letter-spacing:.16em;font-weight:700;text-transform:uppercase}
+#picker .eyebrow{margin:calc(24 * var(--u)) 0 calc(28 * var(--u))}
+.opt{display:flex;justify-content:space-between;align-items:center;width:100%;height:calc(66 * var(--u));margin-bottom:calc(10 * var(--u));padding:0 calc(18 * var(--u));background:none;border:1px solid color-mix(in srgb,var(--on) 28%,transparent);border-radius:calc(14 * var(--u));font-size:calc(16 * var(--u));font-weight:600;white-space:nowrap;gap:8px}
+.opt[aria-pressed="true"]{background:color-mix(in srgb,var(--on) 13%,transparent);border-color:var(--on)}
+#choose{width:100%;height:calc(72 * var(--u));margin-top:calc(22 * var(--u));border:0;border-radius:calc(14 * var(--u));background:var(--cta);color:var(--ctaink);font-size:calc(22 * var(--u));font-weight:700}
+
+.spot{top:45.4%;height:10%;background:transparent;border:2px solid transparent;border-radius:6px;padding:0;pointer-events:none;transition:.3s}
+.coachstep .spot{pointer-events:auto}
+.coachstep .spot[aria-pressed="true"]{border-color:#fff3c9;background:#fff0c233;box-shadow:0 0 18px 4px #ffe8a8aa}
+.pop{position:absolute;background:var(--panel);color:var(--on);border-radius:calc(10 * var(--u));translate:-50% 0}
+.pop::after{content:"";position:absolute;left:var(--arrow,50%);translate:-50% 0;border:calc(13 * var(--u)) solid transparent}
+#callout{width:calc(318 * var(--u));padding:calc(30 * var(--u)) calc(34 * var(--u))}
+#callout::after{bottom:100%;border-bottom-color:var(--panel)}
+#callout b{display:block;font-size:calc(43 * var(--u));letter-spacing:-.035em;font-weight:800;margin:calc(14 * var(--u)) 0 calc(10 * var(--u))}
+#callout p{font-size:calc(20 * var(--u));line-height:1.5;font-weight:600}
+
+#veil{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;background:radial-gradient(ellipse at center,#f6f0e4ee,#f6f0e400 65%);pointer-events:none}
+#veil b{font-size:calc(100 * var(--u));letter-spacing:-.04em;font-weight:800}
+
+/* seats */
+.seat{width:1.15%;height:3.1%;background:transparent;border:2px solid transparent;border-radius:28%;padding:0}
+.seat::after{content:"";position:absolute;inset:-22% -14%}
+.seat:hover{border-color:#fff}
+.seat[aria-pressed="true"]{border-color:#fff;background:#fff5;box-shadow:0 0 10px 3px #fff9}
+#tip{--panel:#f2eee4;color:var(--ink);min-width:calc(176 * var(--u));padding:calc(14 * var(--u)) calc(20 * var(--u));translate:-50% -100%;pointer-events:none}
+#tip::after{top:100%;border-top-color:var(--panel)}
+#tip b{display:block;font-size:calc(36 * var(--u));letter-spacing:-.03em;font-weight:800}
+#tip p{font-size:calc(15 * var(--u))}
+.actions{position:absolute;display:flex;gap:calc(10 * var(--u));right:calc(40 * var(--u));bottom:calc(40 * var(--u))}
+.btn{height:calc(50 * var(--u));padding:0 calc(24 * var(--u));border-radius:calc(12 * var(--u));border:0;background:var(--cream);color:var(--ink);font-size:calc(16 * var(--u));font-weight:600;white-space:nowrap}
+.btn.dark{background:var(--ink);color:var(--cream)}
+
+/* interior and ticket */
+#inside,#final{position:absolute;inset:0;width:100%;height:100%}
+#final{transform-origin:50% 50%}
+#ticket{position:absolute;right:calc(40 * var(--u));top:calc(234 * var(--u));width:calc(724 * var(--u));background:var(--cream);border-radius:calc(14 * var(--u));overflow:hidden;box-shadow:0 20px 60px #0005}
+.top{display:flex;height:calc(217 * var(--u))}
+#thumb{width:calc(138 * var(--u));height:calc(162 * var(--u));margin:calc(26 * var(--u)) calc(22 * var(--u));border:calc(4 * var(--u)) solid var(--ink);border-radius:calc(16 * var(--u));flex:none}
+.info{flex:1;padding-top:calc(24 * var(--u))}
+.info h2{font-size:calc(40 * var(--u));letter-spacing:-.035em;font-weight:800;margin:calc(4 * var(--u)) 0 calc(14 * var(--u));outline:0;white-space:nowrap}
+.info dl{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;column-gap:calc(18 * var(--u));row-gap:calc(10 * var(--u))}
+dt{font-size:calc(11 * var(--u));letter-spacing:.14em;font-weight:700;text-transform:uppercase;opacity:.75}
+dd{font-size:calc(16 * var(--u));font-weight:600;white-space:nowrap}
+.stub{width:calc(174 * var(--u));flex:none;background:var(--ink);color:var(--cream);border-left:2px dashed var(--cream);padding:calc(24 * var(--u)) calc(22 * var(--u))}
+#num{display:block;font-size:calc(52 * var(--u));letter-spacing:-.03em;font-weight:800;margin:calc(4 * var(--u)) 0;white-space:nowrap}
+.bars{height:calc(40 * var(--u));background:repeating-linear-gradient(90deg,var(--cream) 0 2px,transparent 2px 5px,var(--cream) 5px 6px,transparent 6px 8px,var(--cream) 8px 12px,transparent 12px 14px);margin-bottom:calc(10 * var(--u))}
+#price,#held{font-size:calc(15 * var(--u));font-weight:700}
+.stripe{height:calc(38 * var(--u));background:repeating-linear-gradient(#d8b47e 0 4px,#eeddbc 4px 8px)}
+.row{display:flex;gap:calc(10 * var(--u));padding:calc(19 * var(--u)) calc(24 * var(--u))}
+.row .btn{flex:auto;padding:0 calc(10 * var(--u));background:none;border:1px solid #1f2a2b44}
+.row .btn.dark{background:var(--ink)}
+.legal{font-size:calc(12 * var(--u));text-align:center;padding:0 0 calc(12 * var(--u));opacity:.7}
+#done{position:absolute;left:0;right:0;top:calc(120 * var(--u));text-align:center;padding:0 16px}
+#done h2{font-size:calc(66 * var(--u));letter-spacing:-.04em;font-weight:800;outline:0}
+#done p{font-size:calc(17 * var(--u));font-weight:600;margin-top:calc(8 * var(--u))}
+#finalActions{right:0;left:0;justify-content:center}
+
+/* phones and tall screens */
+@media (max-aspect-ratio:1/1){
+ :root{--u:min(100vw / 400, 1px)}
+ #stage{width:100vw;top:30%}
+ .coachstep #callout{display:none}
+ #stage>canvas{object-fit:cover}
+ #picker{left:12px;right:12px;width:auto;top:auto;bottom:12px;padding:18px}
+ #picker h2.big{font-size:28px}#picker h2 br{display:none}
+ #picker .eyebrow{margin:8px 0 12px}
+ .opt{height:48px;margin-bottom:8px;font-size:16px}#choose{height:52px;margin-top:6px;font-size:17px}
+ .actions{right:12px;left:12px;bottom:20px;justify-content:center}
+ #ticket{left:12px;right:12px;width:auto;top:auto;bottom:12px}
+ .top{height:auto}#thumb{display:none}
+ .info{padding:16px;min-width:0}.info dl{grid-template-columns:repeat(2,auto)}
+ .stub{width:120px;padding:16px 10px}#num{font-size:34px}
+ .row{flex-wrap:wrap;padding:12px}.row .btn{height:42px}
+ #done h2{font-size:34px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div id="track"></div>
+<main id="view" data-coach="2">
+ <div id="stage">
+  <canvas id="film" width="1280" height="720" role="img" aria-label="A turquoise night train in Uzbekistan, seen from a flying camera"></canvas>
+  <img id="roofed" src="roofed.jpg" alt=""><img id="open" src="open.jpg" alt="">
+ </div>
+ <div class="brand" id="brand">Registan Express</div>
+ <div id="hint">Scroll to board ↓<button id="skip">Skip</button></div>
+
+ <section id="picker" class="fade">
+  <h2 class="big" tabindex="-1">Select<br> your coach</h2>
+  <p class="eyebrow">Silk Road · 1 night</p>
+  <div id="opts"></div>
+  <button id="choose"></button>
+ </section>
+ <div id="callout" class="pop fade" aria-live="polite"></div>
+ <div id="veil" class="fade"><b></b><span class="eyebrow"></span></div>
+
+ <div id="tip" class="pop fade" aria-live="polite"></div>
+ <div class="actions fade" id="seatActions"><button class="btn" data-go="coach">← All coaches</button><button class="btn dark" id="take"></button></div>
+
+ <div id="room" class="fade">
+  <svg id="inside" viewBox="0 0 1440 810" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#scene"/></svg>
+ </div>
+ <section id="ticket" class="fade">
+  <div class="top">
+   <svg id="thumb" viewBox="360 80 340 410" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#scene"/></svg>
+   <div class="info"><p class="eyebrow">Registan Express</p><h2 id="cname" tabindex="-1"></h2><dl id="fields"></dl></div>
+   <div class="stub"><p class="eyebrow" id="kind"></p><b id="num"></b><div class="bars"></div><p id="price"></p><p id="held" role="status"></p></div>
+  </div>
+  <div class="stripe"></div>
+  <div class="row"><button class="btn dark" id="book"></button><button class="btn" id="peek">See my view</button><button class="btn" id="change"></button><button class="btn" id="up"></button></div>
+  <p class="legal">Demo with sample times and prices. Nothing is booked.</p>
+ </section>
+ <div class="actions fade" id="peekActions"><button class="btn dark" id="unpeek">Show my ticket</button></div>
+
+ <div id="end" class="fade">
+  <svg id="final" viewBox="0 0 1440 810" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+  <div id="done"><h2 tabindex="-1"></h2><p>Tashkent to Bukhara. Boarding opens at 20:00. Demo only.</p></div>
+  <div class="actions" id="finalActions"><button class="btn" id="backTicket">← Back to ticket</button><button class="btn dark" data-go="coach">All coaches</button></div>
+ </div>
+</main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+
+<script>
+const $=id=>document.getElementById(id), view=$('view'), stage=$('stage'), root=document.documentElement;
+const FRAMES=240;
+/* Interior photos (16:9) and the part of each one shown on the ticket. */
+const PHOTOS=['inside-seat.jpg','inside-lounge.jpg','inside-suite.jpg'];
+const THUMBS=['480 250 215 360','590 230 270 440','400 210 300 450'];
+PHOTOS.forEach(src=>new Image().src=src);
+const C=[
+ {name:'Seat',price:'150 000 so\'m',per:'per guest',lines:['22 seats, 11 per side','Window seats'],box:[555,1007]},
+ {name:'Lounge',price:'320 000 so\'m',per:'per guest',lines:['Armchairs, tea tables','Open seating'],box:[1025,1432]},
+ {name:'Royal Suite',price:'900 000 so\'m',per:'per room',lines:['3 private rooms','Double bed'],box:[1434,1850]}];
+let coach=2, place=null, step='flight', booked=false, timer;
+
+/* ---------- scroll-controlled flight ---------- */
+const film=$('film').getContext('2d'), imgs=[], ready=[];
+function load(i){if(imgs[i])return;const m=imgs[i]=new Image();m.onload=()=>{ready[i]=true;drawn='';};m.src='frames/'+String(i+1).padStart(3,'0')+'.webp';}
+load(0);for(let i=0;i<FRAMES;i+=8)load(i);load(FRAMES-1);
+addEventListener('load',()=>{for(let i=0;i<FRAMES;i++)load(i);});
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const maxScroll=()=>$('track').offsetHeight-innerHeight;
+/* Frames near the current one are decoded ahead of time, so drawing never has to wait. */
+const bits=new Map(), NEAR=14;
+function decodeNear(f){
+ for(let i=Math.max(0,f-NEAR);i<=Math.min(FRAMES-1,f+NEAR);i++){
+  if(!ready[i]||bits.has(i)||!window.createImageBitmap)continue;
+  bits.set(i,null);createImageBitmap(imgs[i]).then(b=>bits.set(i,b),()=>bits.delete(i));
+ }
+ for(const [i,b] of bits)if(b&&Math.abs(i-f)>NEAR*2){b.close();bits.delete(i);}
+}
+const nearest=i=>{while(i>0&&!ready[i])i--;return i;};
+const frame=i=>bits.get(i)||imgs[i];
+function draw(pos){
+ const a=nearest(Math.floor(pos)), b=Math.min(FRAMES-1,a+1), mix=ready[b]?clamp(pos-a):0;
+ const key=a+':'+mix.toFixed(2);
+ if(!ready[a]||key===drawn)return;
+ film.globalAlpha=1;film.drawImage(frame(a),0,0,1280,720);
+ if(mix>.01){film.globalAlpha=mix;film.drawImage(frame(b),0,0,1280,720);film.globalAlpha=1;}
+ drawn=key;
+}
+let smooth=0, drawn='', last=0;
+function tick(now){
+ const dt=Math.min(64,now-last||16);last=now;
+ const target=step==='flight'||step==='coach'?clamp(scrollY/maxScroll()):1;
+ // the same glide on 60 Hz and 144 Hz screens
+ smooth+=(target-smooth)*(matchMedia('(prefers-reduced-motion:reduce)').matches?1:1-Math.exp(-dt/170));
+ if(Math.abs(target-smooth)<.0004)smooth=target;
+ let pos=clamp(smooth/.74)*(FRAMES-1);
+ // at rest, show one whole frame so nothing looks doubled
+ if(smooth===target)pos=Math.round(pos);
+ decodeNear(Math.round(pos));draw(pos);
+ $('roofed').style.opacity=clamp((smooth-.74)/.07);
+ $('open').style.opacity=clamp((smooth-.83)/.09);
+ $('hint').style.opacity=clamp(1-smooth*12);
+ $('hint').style.visibility=smooth>.08?'hidden':'visible';
+ if(step==='flight'&&smooth>.95)go('coach');
+ else if(step==='coach'&&target<.93)go('flight');
+ // phones: fly in close, then ease out until the whole train fits
+ if(innerWidth<=innerHeight&&(step==='flight'||step==='coach')){
+  stage.style.transition='none';stage.style.transform=`scale(${1+1.5*(1-clamp(smooth/.74))})`;
+ }else stage.style.transition='';
+ requestAnimationFrame(tick);
+}
+$('skip').onclick=()=>scrollTo({top:maxScroll(),behavior:'smooth'});
+
+/* ---------- screens ---------- */
+const show=(id,on)=>$(id).classList.toggle('show',on);
+function go(to){
+ clearTimeout(timer);step=to;
+ const flying=to==='flight'||to==='coach';
+ root.classList.toggle('locked',!flying);
+ if(flying&&scrollY<maxScroll()*.93&&to==='coach')scrollTo(0,maxScroll());
+ view.classList.toggle('coachstep',to==='coach');
+ show('picker',to==='coach');show('callout',to==='coach');show('veil',to==='zoom');
+ show('seatActions',to==='seats');show('tip',false);
+ show('room',to==='ticket'||to==='peek');show('ticket',to==='ticket');show('peekActions',to==='peek');show('end',to==='final');
+ $('brand').style.opacity=flying||to==='peek'?1:0;
+ document.querySelectorAll('.seat').forEach(s=>s.hidden=to!=='seats');
+ document.querySelectorAll('.spot').forEach(s=>s.hidden=!flying);
+ if(flying)stage.style.transform='';
+ if(to==='coach')select(coach);
+}
+function select(i){
+ if(coach!==i){place=null;booked=false;}
+ coach=i;view.dataset.coach=i;const c=C[i];
+ document.querySelectorAll('[data-i]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));
+ $('choose').textContent='Choose '+(i===2?'Suite':c.name)+' →';
+ $('callout').innerHTML=`<span class="eyebrow">Coach 0${i+1}</span><b>${c.name}</b><p>${c.price} ${c.per}<br>${c.lines.join('<br>')}</p>`;
+ placeCallout();
+}
+function placeCallout(){
+ const r=document.querySelector(`.spot[data-i="${coach}"]`).getBoundingClientRect(), el=$('callout');
+ const w=el.offsetWidth, x=r.left+r.width/2, cx=clamp(x,w/2+10,innerWidth-w/2-10);
+ el.style.left=cx+'px';el.style.top=r.bottom+22+'px';el.style.setProperty('--arrow',clamp(x-cx+w/2,20,w-20)+'px');
+}
+function zoomTo(i){
+ const W=stage.offsetWidth, H=stage.offsetHeight, [a,b]=C[i].box;
+ const tall=innerWidth<=innerHeight, w=(b-a)/1920*W;
+ const s=innerWidth*(tall?.94:.62)/w;
+ // keep the picture covering the screen sideways
+ const limit=Math.max(0,(W*s-innerWidth)/2);
+ const dx=clamp(-((a+b)/2/1920-.5)*W*s,-limit,limit), dy=-(543.5/1080-.5)*H*s;
+ stage.style.transform=`translate(${dx}px,${dy}px) scale(${s})`;
+ // outlines stay thin after zooming
+ stage.style.setProperty('--z',s);
+ document.querySelectorAll('.seat').forEach(e=>{e.style.borderWidth=2/s+'px';});
+}
+function choose(){
+ go('zoom');$('veil').firstChild.textContent=C[coach].name;$('veil').lastChild.textContent='Coach 0'+(coach+1);
+ paint();zoomTo(coach);
+ timer=setTimeout(()=>{if(coach===1)return ticket();seats();},1300);
+}
+function seats(){
+ go('seats');drawSeats();zoomTo(coach);
+ $('seatActions').lastChild.textContent=place?'Choose '+label()+' →':(coach?'Pick a room':'Pick a seat');
+ $('take').disabled=!place;
+ if(place){clearTimeout(timer);timer=setTimeout(showTip,1050);}
+}
+const code=()=>coach===0?String(place.n).padStart(2,'0')+place.side:coach===2?'R'+place.n:'Open';
+const label=()=>(coach===2?'room ':'seat ')+code();
+function drawSeats(){
+ stage.querySelectorAll('.seat').forEach(e=>e.remove());
+ const list=coach===2
+  ?[0,1,2].map(k=>({n:k+1,side:'',x:1492+k*107.5,y:497,w:105,h:70}))
+  :['A','B'].flatMap((side,row)=>[660,690,719,748,777,807,836,865,894,923,952].map((x,k)=>({n:k+1,side,x:x-11,y:[503,551][row],w:22,h:33})));
+ for(const p of list){
+  const e=document.createElement('button');e.className='seat';if(coach===2)e.style.borderRadius='4px';
+  Object.assign(e.style,{left:p.x/19.2+'%',top:p.y/10.8+'%',width:p.w/19.2+'%',height:p.h/10.8+'%'});
+  const me=place&&place.n===p.n&&place.side===p.side;
+  e.setAttribute('aria-pressed',!!me);
+  e.setAttribute('aria-label',coach===2?'Room '+p.n:'Seat '+String(p.n).padStart(2,'0')+p.side);
+  e.dataset.p=p.n+p.side;
+  e.onclick=()=>{if(!place||place.n!==p.n||place.side!==p.side)booked=false;place=p;
+   stage.querySelectorAll('.seat').forEach(x=>x.setAttribute('aria-pressed',x===e));
+   $('take').textContent='Choose '+label()+' →';$('take').disabled=false;showTip();};
+  stage.append(e);
+ }
+}
+function showTip(){
+ const e=stage.querySelector('.seat[aria-pressed="true"]');if(!e||step!=='seats')return;
+ const r=e.getBoundingClientRect(), t=$('tip');
+ t.innerHTML=`<span class="eyebrow">${coach===2?'Room':'Seat'}</span><b>${code()}</b><p>${C[coach].name} · ${C[coach].price}</p>`;
+ t.style.left=clamp(r.left+r.width/2,t.offsetWidth/2+8,innerWidth-t.offsetWidth/2-8)+'px';
+ // row A has room above it; for row B the label sits above row A too
+ const top=Math.min(...[...stage.querySelectorAll('.seat')].map(x=>x.getBoundingClientRect().top));
+ t.style.top=Math.max(t.offsetHeight+8,top-24)+'px';
+ show('tip',true);
+}
+function ticket(){
+ go('ticket');paint();const c=C[coach];
+ $('cname').textContent=c.name;
+ $('kind').textContent=['Seat','Place','Room'][coach];$('num').textContent=code();$('price').textContent=c.price;
+ $('fields').innerHTML=[['Route','Silk Road'],['Leaves','Daily'],['Boarding','20:00'],['From','Tashkent'],['Coach','0'+(coach+1)],['Seat',['Window, single','Open seating','Private room'][coach]]]
+  .map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+ $('change').textContent=coach===1?'Change coach':coach===2?'Change room':'Change seat';
+ $('up').textContent=coach<2?'Upgrade to '+(coach?'Suite':'Lounge')+' →':'All coaches →';
+ bookState();$('cname').focus({preventScroll:true});
+}
+const what=()=>coach===1?'Lounge place':(coach===2?'Room ':'Seat ')+code();
+function bookState(){
+ $('book').textContent=(booked?'Release ':'Book ')+(coach===1?'place':label());
+ $('held').textContent=booked?'✓ Held for you':'';
+}
+function final(){
+ go('final');$('done').firstChild.textContent=what()+' is held for you';
+ // start close on the lit window, then pull back to the whole train
+ pullBack();
+ $('done').animate([{opacity:0},{opacity:0,offset:.7},{opacity:1}],2400);
+ $('done').firstChild.focus({preventScroll:true});
+}
+
+// Zoom out from the middle window. Scaling by a constant ratio per moment looks like one steady camera.
+function pullBack(){
+ const el=$('final'), W=innerWidth, H=innerHeight, k=Math.max(W/1440,H/810);
+ const cx=(WIN.x+WIN.w/2-720)*k, cy=(WIN.y+WIN.h/2-405)*k, start=Math.max(W/(WIN.w*k),H/(WIN.h*k));
+ const ms=matchMedia('(prefers-reduced-motion:reduce)').matches?1:2600, t0=performance.now();
+ const set=t=>{const e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2, z=Math.pow(start,1-e), back=(z-1)/(start-1);
+  // the window starts in the middle of the screen and settles into its place on the train
+  el.style.transformOrigin=`${W/2+cx}px ${H/2+cy}px`;
+  el.style.transform=`translate(${-cx*back}px,${-cy*back}px) scale(${z})`;};
+ set(0);
+ const run=now=>{if(step!=='final')return;const t=clamp((now-t0)/ms);set(t);if(t<1)requestAnimationFrame(run);};
+ requestAnimationFrame(run);
+}
+
+/* ---------- interior and side view photos ---------- */
+const scene=()=>`<image href="${PHOTOS[coach]}" width="1440" height="810" preserveAspectRatio="xMidYMid slice"/>`;
+/* The middle window of side.jpg, in a 1440x810 picture. */
+const WIN={x:686,y:486,w:69,h:60};
+const side=()=>`<image href="side.jpg" width="1440" height="810" preserveAspectRatio="xMidYMid slice"/><svg x="${WIN.x}" y="${WIN.y}" width="${WIN.w}" height="${WIN.h}" viewBox="0 0 1440 810" preserveAspectRatio="xMidYMid slice">${scene()}</svg>`;
+function paint(){
+ $('defs').innerHTML=`<g id="scene">${scene()}</g>`;
+ $('final').innerHTML=side();
+ $('thumb').setAttribute('viewBox',THUMBS[coach]);
+}
+
+/* ---------- controls ---------- */
+C.forEach((c,i)=>{
+ const b=document.createElement('button');b.className='opt';b.dataset.i=i;b.innerHTML=`<span>${c.name}</span><span>${c.price}</span>`;
+ b.onclick=()=>select(i);$('opts').append(b);
+ const s=document.createElement('button');s.className='spot';s.dataset.i=i;s.setAttribute('aria-label',c.name+' coach');
+ s.style.left=c.box[0]/19.2+'%';s.style.width=(c.box[1]-c.box[0])/19.2+'%';
+ // mouse: hover shows, click opens. Touch: first tap shows, second tap opens.
+ s.onpointermove=e=>{if(e.pointerType==='mouse'&&step==='coach'&&coach!==i)select(i);};
+ s.onclick=()=>coach===i?choose():select(i);
+ stage.append(s);
+});
+$('choose').onclick=choose;
+$('take').onclick=ticket;
+$('change').onclick=()=>{booked=false;if(coach===1)return go('coach');seats();};
+$('up').onclick=()=>{const next=coach<2?coach+1:null;go('coach');if(next!==null)select(next);};
+$('book').onclick=()=>{booked=!booked;bookState();if(booked)timer=setTimeout(final,1100);};
+$('peek').onclick=()=>go('peek');
+$('unpeek').onclick=()=>ticket();
+$('backTicket').onclick=ticket;
+document.querySelectorAll('[data-go="coach"]').forEach(b=>b.onclick=()=>go('coach'));
+addEventListener('resize',()=>{
+ if(step==='coach'){scrollTo(0,maxScroll());placeCallout();}
+ if(step==='seats'){zoomTo(coach);clearTimeout(timer);timer=setTimeout(showTip,1050);}
+});
+paint();go('flight');requestAnimationFrame(tick);
+</script>
+</html>
