@@ -288,7 +288,7 @@ function drawSeats(){
    if(!place||place.n!==p.n||place.side!==p.side)booked=false;place=p;
    stage.querySelectorAll('.seat').forEach(x=>x.setAttribute('aria-pressed',x===e));
    // a short flash shows which one was taken, then the ticket opens
-   showTip();step='taking';timer=setTimeout(flyIn,350);};
+   showTip();step='taking';timer=setTimeout(flyIn,220);};
   // hover or keyboard focus shows the number before choosing
   e.onpointerenter=ev=>{if(ev.pointerType==='mouse')showTip(e);};e.onfocus=()=>showTip(e);
   stage.append(e);
@@ -375,22 +375,22 @@ function opening(){
 function flyIn(){
  if(calm())return ticket();
  step='taking';show('tip',false);stopFlight();
- fly(stage,[{transform:stage.style.transform||'none'},{transform:above()}],{duration:900,easing:'cubic-bezier(.6,0,.4,1)',fill:'forwards'});
+ fly(stage,[{transform:stage.style.transform||'none'},{transform:above()}],{duration:620,easing:'cubic-bezier(.6,0,.4,1)',fill:'forwards'});
  timer=setTimeout(()=>{
   // set before the ticket screen shows, so nothing fades in early
   $('room').classList.add('fly');$('ticket').classList.add('fly');
   ticket();
   const [small,full]=opening();
-  fly($('room'),[small,{opacity:1,offset:.35},full],{duration:900,easing:'cubic-bezier(.3,0,.2,1)'});
-  fly($('ticket'),[{opacity:0,translate:'0 30px'},{opacity:1,translate:'0 0'}],{duration:450,delay:650,fill:'backwards',easing:'ease-out'});
- },450);
+  fly($('room'),[small,{opacity:1,offset:.35},full],{duration:620,easing:'cubic-bezier(.3,0,.2,1)'});
+  fly($('ticket'),[{opacity:0,translate:'0 30px'},{opacity:1,translate:'0 0'}],{duration:320,delay:420,fill:'backwards',easing:'ease-out'});
+ },310);
 }
 // called once the seat map or coach list is back in place underneath
 function flyOut(){
  if(calm())return;
  const [small,full]=opening();
- fly($('room'),[full,{opacity:1,offset:.65},small],{duration:750,easing:'cubic-bezier(.6,0,.6,1)'});
- fly(stage,[{transform:above()},{transform:stage.style.transform||'none'}],{duration:1150,easing:'cubic-bezier(.3,0,.2,1)'});
+ fly($('room'),[full,{opacity:1,offset:.65},small],{duration:520,easing:'cubic-bezier(.6,0,.6,1)'});
+ fly(stage,[{transform:above()},{transform:stage.style.transform||'none'}],{duration:800,easing:'cubic-bezier(.3,0,.2,1)'});
 }
 
 /* ---------- going back: scroll up, browser Back, or Esc ---------- */
